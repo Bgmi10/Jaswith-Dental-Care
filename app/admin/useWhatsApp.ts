@@ -11,6 +11,15 @@ export type WaStatus = {
 
 export type WaType = "THANKS" | "REMINDER" | "INVOICE";
 
+export type WaPreview = {
+  to: string;
+  phone: string;
+  message: string;
+  maxLength: number;
+  attachmentName?: string | null;
+  warning?: string | null;
+};
+
 export function useWhatsApp(fast: boolean) {
   const [status, setStatus] = useState<WaStatus>({ state: "loading" });
 
@@ -50,44 +59,44 @@ export function useWhatsApp(fast: boolean) {
   return { status, refresh, connect, logout };
 }
 
-/** Returns true if the message was sent. */
-export async function sendWhatsApp(
+async function postSend(payload: Record<string, unknown>) {
+  const res = await fetch("/api/whatsapp/send", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return { status: res.status, data: await res.json().catch(() => ({} as any)) };
+}
+
+/** Loads the default message so staff can review/edit it before sending. */
+export async function fetchWaPreview(
+  type: WaType,
+  id: string
+): Promise<{ ok: true; data: WaPreview } | { ok: false; error: string }> {
+  try {
+    const { status, data } = await postSend({ type, id, preview: true });
+    if (status < 200 || status >= 300) {
+      return { ok: false, error: data.error || "Could not load the message preview" };
+    }
+    return { ok: true, data };
+  } catch {
+    return { ok: false, error: "Network error while loading the preview." };
+  }
+}
+
+/** Sends the (possibly edited) message. */
+export async function sendWaMessage(
   type: WaType,
   id: string,
-  onNotConnected?: () => void
-): Promise<boolean> {
-  const post = async (force: boolean) => {
-    const res = await fetch("/api/whatsapp/send", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ type, id, force }),
-    });
-    return { status: res.status, data: await res.json().catch(() => ({} as any)) };
-  };
-
+  message: string
+): Promise<{ ok: true; to: string } | { ok: false; error: string; code?: string }> {
   try {
-    let { status, data } = await post(false);
-
-    if (status === 409 && data.code === "DUPLICATE") {
-      if (!confirm(`${data.error}\n\nSend again anyway?`)) return false;
-      ({ status, data } = await post(true));
-    }
-
-    if (status === 409 && data.code === "NOT_CONNECTED") {
-      alert(data.error);
-      onNotConnected?.();
-      return false;
-    }
-
+    const { status, data } = await postSend({ type, id, message });
     if (status < 200 || status >= 300) {
-      alert(data.error || "Failed to send WhatsApp message");
-      return false;
+      return { ok: false, error: data.error || "Failed to send WhatsApp message", code: data.code };
     }
-
-    alert(`WhatsApp message sent to ${data.to}`);
-    return true;
+    return { ok: true, to: data.to };
   } catch {
-    alert("Network error while sending. Please try again.");
-    return false;
+    return { ok: false, error: "Network error while sending. Please try again." };
   }
 }

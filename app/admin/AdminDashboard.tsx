@@ -18,7 +18,8 @@ import {
 
 import Setting from "./Setting";
 import WhatsAppTab from "./WhatsAppTab";
-import { useWhatsApp, sendWhatsApp, type WaType } from "./useWhatsApp";
+import WhatsAppPreviewModal from "./WhatsAppPreviewModal";
+import { useWhatsApp, type WaType } from "./useWhatsApp";
 
 /* ============================================================
    TYPES
@@ -596,29 +597,22 @@ export default function AdminPage({
     logout: logoutWa,
   } = useWhatsApp(page === "whatsapp");
 
-  const [waBusy, setWaBusy] = useState<string | null>(null);
+  const [waPreview, setWaPreview] = useState<{
+    type: WaType;
+    id: string;
+  } | null>(null);
 
   const waReady = wa.state === "ready";
 
-  const sendWa = async (type: WaType, id: string) => {
+  // Opens the preview/edit window. Nothing is sent until staff click "Send message".
+  const sendWa = (type: WaType, id: string) => {
     if (!waReady) {
       alert("WhatsApp is not linked. Link it from the WhatsApp tab first.");
       setPage("whatsapp");
       return;
     }
 
-    const key = `${type}:${id}`;
-
-    setWaBusy(key);
-
-    try {
-      await sendWhatsApp(type, id, () => {
-        refreshWa();
-        setPage("whatsapp");
-      });
-    } finally {
-      setWaBusy(null);
-    }
+    setWaPreview({ type, id });
   };
 
   useEffect(() => {
@@ -2320,12 +2314,9 @@ Paracetamol 500mg — SOS`}
 
                         <button
                           className="ok"
-                          disabled={waBusy === `THANKS:${patient.id}`}
                           onClick={() => sendWa("THANKS", patient.id)}
                         >
-                          {waBusy === `THANKS:${patient.id}`
-                            ? "Sending…"
-                            : "Thanks + review"}
+                          Thanks + review
                         </button>
 
                         <button
@@ -2443,17 +2434,9 @@ Paracetamol 500mg — SOS`}
 
                         <button
                           className="ok"
-                          disabled={
-                            waBusy === `REMINDER:${appointment.id}` ||
-                            ["CANCELLED", "COMPLETED", "NO_SHOW"].includes(
-                              appointment.status
-                            )
-                          }
                           onClick={() => sendWa("REMINDER", appointment.id)}
                         >
-                          {waBusy === `REMINDER:${appointment.id}`
-                            ? "Sending…"
-                            : "Remind"}
+                          Remind
                         </button>
 
                         <button
@@ -2638,12 +2621,9 @@ Paracetamol 500mg — SOS`}
 
                           <button
                             className="ok"
-                            disabled={waBusy === `INVOICE:${invoice.id}`}
                             onClick={() => sendWa("INVOICE", invoice.id)}
                           >
-                            {waBusy === `INVOICE:${invoice.id}`
-                              ? "Sending…"
-                              : "Send WhatsApp"}
+                            Send WhatsApp
                           </button>
 
                           <button
@@ -3121,6 +3101,27 @@ Paracetamol 500mg — SOS`}
             {modal.body}
           </div>
         </div>
+      )}
+
+      {/* ==================================================
+          WHATSAPP PREVIEW / EDIT BEFORE SEND
+      ================================================== */}
+
+      {waPreview && (
+        <WhatsAppPreviewModal
+          type={waPreview.type}
+          id={waPreview.id}
+          onClose={() => setWaPreview(null)}
+          onSent={(to) => {
+            setWaPreview(null);
+            alert(`WhatsApp message sent to ${to}`);
+          }}
+          onNotConnected={() => {
+            setWaPreview(null);
+            refreshWa();
+            setPage("whatsapp");
+          }}
+        />
       )}
     </>
   );
