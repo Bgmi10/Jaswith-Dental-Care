@@ -21,16 +21,17 @@
     "react-dom": "^19.3.1"
   },
   "browserslist": [
-  "iOS >= 12",
-  "Safari >= 12",
-  "last 2 Chrome versions",
-  "last 2 Firefox versions",
-  "last 2 Edge versions"
-],
+    "iOS >= 12",
+    "Safari >= 12",
+    "last 2 Chrome versions",
+    "last 2 Firefox versions",
+    "last 2 Edge versions"
+  ],
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^20",
     "@types/pdfkit": "^0.17.6",
     "@types/react": "^19",
