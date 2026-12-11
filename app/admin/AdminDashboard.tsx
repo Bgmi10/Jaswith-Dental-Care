@@ -280,7 +280,12 @@ function PatientPicker({
   }, [value]);
 
   useEffect(() => {
-    const handleOutsideClick = (event: MouseEvent) => {
+    /*
+     * "mousedown" alone does not fire reliably on older iOS
+     * Safari for taps outside the picker, so listen for
+     * touchstart as well.
+     */
+    const handleOutsideClick = (event: MouseEvent | TouchEvent) => {
       if (
         rootRef.current &&
         !rootRef.current.contains(event.target as Node)
@@ -292,9 +297,11 @@ function PatientPicker({
     };
 
     document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("touchstart", handleOutsideClick);
 
     return () => {
       document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
     };
   }, []);
 
@@ -753,7 +760,7 @@ export default function AdminPage({
 
     openModal(
       patient ? "Edit patient" : "New patient & clinical entry",
-      <form action={formAction} className="space-y-5">
+      <form action={formAction} className="form-stack">
         <div className="section-title">
           <h3>Patient details</h3>
 
@@ -977,7 +984,7 @@ export default function AdminPage({
 
     openModal(
       appointment ? "Edit appointment" : "New appointment",
-      <form action={formAction} className="space-y-4">
+      <form action={formAction} className="form-stack">
         <div className="section-title">
           <h3>Patient visit</h3>
 
@@ -1162,7 +1169,7 @@ export default function AdminPage({
 
     openModal(
       isEdit ? `Edit bill ${invoice?.invoiceNumber}` : "Bill / payment",
-      <form action={formAction} className="space-y-4">
+      <form action={formAction} className="form-stack">
         <div className="grid">
           <div>
             <label>Patient *</label>
@@ -1340,7 +1347,7 @@ RCT | 5000`}
 
     openModal(
       "Prescription",
-      <form action={formAction} className="space-y-4">
+      <form action={formAction} className="form-stack">
         <div className="grid">
           <div>
             <label>Patient *</label>
@@ -1538,6 +1545,7 @@ Paracetamol 500mg — SOS`}
           background: var(--p);
           color: #fff;
           padding: 16px 20px;
+          position: -webkit-sticky;
           position: sticky;
           top: 0;
           z-index: 5;
@@ -1556,9 +1564,11 @@ Paracetamol 500mg — SOS`}
           display: flex;
           gap: 6px;
           overflow: auto;
+          -webkit-overflow-scrolling: touch;
           background: #fff;
           border-bottom: 1px solid var(--line);
           padding: 8px 12px;
+          position: -webkit-sticky;
           position: sticky;
           top: 69px;
           z-index: 4;
@@ -1571,6 +1581,8 @@ Paracetamol 500mg — SOS`}
           border-radius: 8px;
           padding: 9px 13px;
           white-space: nowrap;
+          -webkit-flex-shrink: 0;
+          flex-shrink: 0;
         }
 
         nav button.active {
@@ -1590,7 +1602,7 @@ Paracetamol 500mg — SOS`}
           border-radius: 12px;
           padding: 16px;
           margin-bottom: 15px;
-          box-shadow: 0 2px 8px #00000009;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
         }
 
         .grid {
@@ -1615,6 +1627,26 @@ Paracetamol 500mg — SOS`}
           border: 1px solid #cbd5da;
           border-radius: 7px;
           background: #fff;
+          -webkit-appearance: none;
+          appearance: none;
+        }
+
+        select {
+          /* -webkit-appearance: none hides the arrow, so draw one */
+          padding-right: 28px;
+          background-image: linear-gradient(45deg, transparent 50%, #687780 50%),
+            linear-gradient(135deg, #687780 50%, transparent 50%);
+          background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%;
+          background-size: 5px 5px, 5px 5px;
+          background-repeat: no-repeat;
+        }
+
+        input[type="file"] {
+          -webkit-appearance: auto;
+          appearance: auto;
+          border: 0;
+          padding: 0;
+          background: transparent;
         }
 
         textarea {
@@ -1675,6 +1707,7 @@ Paracetamol 500mg — SOS`}
 
         .scroll {
           overflow: auto;
+          -webkit-overflow-scrolling: touch;
         }
 
         .statgrid {
@@ -1714,15 +1747,29 @@ Paracetamol 500mg — SOS`}
           color: #815900;
         }
 
+        /* ====================================================
+           MODAL OVERLAY
+           NOTE: "inset: 0" is not supported by Safari 12
+           (iPad Mini 2), so the four sides are set explicitly.
+        ==================================================== */
+
         .modal {
           position: fixed;
-          inset: 0;
-          background: #0007;
+          top: 0;
+          right: 0;
+          bottom: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(0, 0, 0, 0.47);
+          display: -webkit-flex;
           display: flex;
+          -webkit-align-items: center;
           align-items: center;
+          -webkit-justify-content: center;
           justify-content: center;
           padding: 14px;
-          z-index: 10;
+          z-index: 1100;
         }
 
         .modalbox {
@@ -1731,8 +1778,14 @@ Paracetamol 500mg — SOS`}
           width: 100%;
           max-height: 92vh;
           overflow: auto;
+          -webkit-overflow-scrolling: touch;
           border-radius: 12px;
           padding: 18px;
+        }
+
+        /* Replaces Tailwind's space-y-* utilities */
+        .form-stack > * + * {
+          margin-top: 16px;
         }
 
         .info-box {
@@ -1772,7 +1825,7 @@ Paracetamol 500mg — SOS`}
 
         /* WhatsApp header chip */
         .wa-chip {
-          background: #ffffff26;
+          background: rgba(255, 255, 255, 0.15);
           color: #fff;
           border-radius: 20px;
           padding: 6px 12px;
@@ -1843,7 +1896,7 @@ Paracetamol 500mg — SOS`}
 
         .patient-picker-input:focus {
           border-color: var(--p);
-          box-shadow: 0 0 0 3px #176b8718;
+          box-shadow: 0 0 0 3px rgba(23, 107, 135, 0.09);
         }
 
         .patient-picker-control.open .patient-picker-input {
@@ -1856,6 +1909,7 @@ Paracetamol 500mg — SOS`}
           position: absolute;
           right: 30px;
           top: 50%;
+          -webkit-transform: translateY(-50%);
           transform: translateY(-50%);
           width: 24px;
           height: 24px;
@@ -1879,14 +1933,17 @@ Paracetamol 500mg — SOS`}
           position: absolute;
           right: 11px;
           top: 50%;
+          -webkit-transform: translateY(-50%);
           transform: translateY(-50%);
           pointer-events: none;
           color: #687780;
           font-size: 14px;
+          -webkit-transition: -webkit-transform 0.15s ease;
           transition: transform 0.15s ease;
         }
 
         .patient-picker-arrow.up {
+          -webkit-transform: translateY(-50%) rotate(180deg);
           transform: translateY(-50%) rotate(180deg);
         }
 
@@ -1898,6 +1955,7 @@ Paracetamol 500mg — SOS`}
           z-index: 1000;
           max-height: 360px;
           overflow-y: auto;
+          -webkit-overflow-scrolling: touch;
           background: #fff;
           border: 1px solid var(--p);
           border-top: 0;
@@ -1906,6 +1964,7 @@ Paracetamol 500mg — SOS`}
         }
 
         .patient-picker-summary {
+          position: -webkit-sticky;
           position: sticky;
           top: 0;
           z-index: 2;
@@ -1993,6 +2052,52 @@ Paracetamol 500mg — SOS`}
           display: none;
         }
 
+        /* ====================================================
+           SAFARI 12 FALLBACKS
+           Flexbox "gap" is not supported before Safari 14.1.
+           "inset" is also unsupported there, so browsers that
+           fail this test get explicit margins instead. Modern
+           browsers skip this block, so spacing is not doubled.
+        ==================================================== */
+
+        @supports not (inset: 0) {
+          .actions > * {
+            margin-right: 6px;
+          }
+
+          nav button {
+            margin-right: 6px;
+          }
+
+          .info-box > * + * {
+            margin-left: 15px;
+          }
+
+          .section-title > * + * {
+            margin-left: 10px;
+          }
+
+          .wa-chip .dot {
+            margin-right: 6px;
+          }
+
+          .visit-date > * + * {
+            margin-left: 5px;
+          }
+
+          .patient-picker-option-main > * + * {
+            margin-left: 12px;
+          }
+
+          .patient-picker-option-meta > * {
+            margin-right: 10px;
+          }
+
+          .patient-picker-empty > * + * {
+            margin-top: 4px;
+          }
+        }
+
         @media (max-width: 700px) {
           .admin-header {
             position: static;
@@ -2009,6 +2114,7 @@ Paracetamol 500mg — SOS`}
           .section-title span {
             display: block;
             margin-top: 3px;
+            margin-left: 0;
           }
 
           .patient-picker-menu {
